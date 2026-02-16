@@ -60,6 +60,31 @@ if [ ${#missing_packages[@]} -gt 0 ]; then
     fi
 fi
 
+echo -e "${GREEN}✓ All prerequisites met${NC}\n"
+
+# Check for WireGuard configurations early
+echo -e "${YELLOW}Checking for WireGuard configurations...${NC}"
+
+if [ ! -d "/etc/wireguard" ]; then
+    echo -e "${RED}✗ /etc/wireguard directory not found${NC}"
+    echo "Please install WireGuard and add configuration files first."
+    echo ""
+    echo "For ProtonVPN: https://protonvpn.com/support/wireguard-linux"
+    exit 1
+fi
+
+CONFIGS_COUNT=$(sudo find /etc/wireguard -maxdepth 1 -name "*.conf" 2>/dev/null | wc -l)
+
+if [ "$CONFIGS_COUNT" -eq 0 ]; then
+    echo -e "${RED}✗ No WireGuard configurations found in /etc/wireguard/${NC}"
+    echo "Please add at least one .conf file before running this installer."
+    echo ""
+    echo "For ProtonVPN: https://protonvpn.com/support/wireguard-linux"
+    exit 1
+fi
+
+echo -e "${GREEN}✓ Found $CONFIGS_COUNT WireGuard configuration(s)${NC}\n"
+
 # Get current username
 USERNAME=$(whoami)
 VPN_MANAGER_DIR="$HOME/.config/vpn-manager"
