@@ -23,11 +23,42 @@ fi
 # Check prerequisites
 echo -e "${YELLOW}Checking prerequisites...${NC}"
 
-command -v wg >/dev/null 2>&1 || { echo -e "${RED}Error: WireGuard is not installed${NC}"; exit 1; }
-command -v wg-quick >/dev/null 2>&1 || { echo -e "${RED}Error: wg-quick is not installed${NC}"; exit 1; }
-command -v resolvconf >/dev/null 2>&1 || { echo -e "${RED}Error: resolvconf is not installed${NC}"; exit 1; }
+missing_packages=()
 
-echo -e "${GREEN}✓ All prerequisites met${NC}\n"
+if ! command -v wg >/dev/null 2>&1; then
+    missing_packages+=("wireguard-tools")
+fi
+
+if ! command -v wg-quick >/dev/null 2>&1; then
+    if [[ ! " ${missing_packages[@]} " =~ " wireguard-tools " ]]; then
+        missing_packages+=("wireguard-tools")
+    fi
+fi
+
+if ! command -v resolvconf >/dev/null 2>&1; then
+    missing_packages+=("systemd-resolvconf")
+fi
+
+if ! command -v jq >/dev/null 2>&1; then
+    missing_packages+=("jq")
+fi
+
+if [ ${#missing_packages[@]} -gt 0 ]; then
+    echo -e "${YELLOW}⚠ Missing packages: ${missing_packages[*]}${NC}"
+    echo ""
+    read -p "Install missing packages now? (Y/n): " install_deps
+    
+    if [[ ! "${install_deps}" =~ ^[Nn]$ ]]; then
+        echo ""
+        echo -e "${YELLOW}Installing packages...${NC}"
+        sudo pacman -S --noconfirm "${missing_packages[@]}"
+        echo -e "${GREEN}✓ Packages installed${NC}"
+    else
+        echo -e "${RED}Error: Required packages not installed${NC}"
+        echo "Install manually: sudo pacman -S ${missing_packages[*]}"
+        exit 1
+    fi
+fi
 
 # Get current username
 USERNAME=$(whoami)
